@@ -6,5 +6,5 @@ use Illuminate\Database\Eloquent\Model;
 
 class UserApi extends Model
 {
-    //
+    protected $fillable = ['name', 'email'];
 }
