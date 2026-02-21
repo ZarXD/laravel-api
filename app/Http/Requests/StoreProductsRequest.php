@@ -45,7 +45,7 @@ class StoreProductsRequest extends FormRequest
             // 'required' diganti 'sometimes' kalau lagi update biar nggak wajib dikirim semua.
             
             'code' => [
-                $isUpdate ? 'sometimes' : 'required',
+                'required',
                 'string',
                 'max:255',
                 Rule::unique('products', 'code')->ignore($productId),
