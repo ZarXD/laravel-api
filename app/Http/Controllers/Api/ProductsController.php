@@ -6,16 +6,60 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\StoreProductsRequest;
 use App\Http\Resources\ProductsResource;
 use App\Models\Products;
+use Illuminate\Http\Request;
 
 class ProductsController extends Controller
 {
-    public function index() {
-        $products = Products::paginate(10);
+    public function index(Request $request) {
+        $query = Products::query();
+
+        // Search by name
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function($q) use ($search) {
+                $q->where('products_name', 'like', "%{$search}%")
+                ->orWhere('code', 'like', "%{$search}%");
+            });
+        }
+
+        // Filter by category
+        if ($request->filled('category')) {
+            $query->where('category', $request->category);
+        }
+
+        // Sort by price
+        if ($request->filled('sort')) {
+            $sort = $request->sort;
+
+            if ($sort === 'price_asc') {
+                $query->orderBy('price', 'asc');
+            } elseif ($sort === 'price_desc') {
+                $query->orderBy('price', 'desc');
+            }
+        }
+
+        $products = $query->paginate(10);
 
         return response()->json([
             'success' => true,
             'message' => 'List Products',
-            'data' => ProductsResource::collection($products)
+            'data' => ProductsResource::collection($products),
+            'pagination' => [
+                'current_page' => $products->currentPage(),
+                'last_page' => $products->lastPage(),
+                'per_page' => $products->perPage(),
+                'total' => $products->total(),
+
+                'first_page_url' => $products->url(1),
+                'last_page_url' => $products->url($products->lastPage()),
+                'next_page_url' => $products->nextPageUrl(),
+                'prev_page_url' => $products->previousPageUrl(),
+                
+                'list_items' => [
+                    'from' => $products->firstItem(),
+                    'to' => $products->lastItem(),
+                ]
+            ]
         ]);
     }
     public function store(StoreProductsRequest $request) {
@@ -53,4 +97,5 @@ class ProductsController extends Controller
             'message' => 'Products Deleted'
         ]);
     }
+    
 }
