@@ -34,46 +34,35 @@ class StoreProductsRequest extends FormRequest
      */
     public function rules(): array
     {
-        // Ambil ID dari URL (untuk pengecekan unique)
-        $productId = $this->route('product'); 
 
-        // Cek apakah ini request POST (tambah data) atau PATCH/PUT (update data)
-        $isUpdate = $this->isMethod('patch') || $this->isMethod('put');
+        if($this->isMethod('post') && !$this->hasFile('image')) {
+            return [
+                'code' => 'required|string|max:255|unique:products,code',
+                'products_name' => 'required|string|max:255',
+                'price' => 'required|numeric|min:0',
+                'stock' => 'required|integer|min:0',
+                'category' => 'required|string|max:255',
+                'image' => 'required|image|mimes:jpeg,png,jpg|max:2048',
+                'description' => 'nullable|string',
+                'rating' => 'nullable|numeric|min:0|max:5',
+                'expired_date' => 'nullable|date',
+            ];
+        }
 
         return [
-            // 'sometimes' artinya: validasi hanya dijalankan jika key ini ada di request.
-            // 'required' diganti 'sometimes' kalau lagi update biar nggak wajib dikirim semua.
-            
             'code' => [
-                'required',
+                'sometimes',
                 'string',
-                'max:255',
-                Rule::unique('products', 'code')->ignore($productId),
-            ],
-            'products_name' => [
-                $isUpdate ? 'sometimes' : 'required', 
-                'string', 
+                Rule::unique('products', 'code')->ignore($this->route('id')),
                 'max:255'
             ],
-            'price' => [
-                $isUpdate ? 'sometimes' : 'required', 
-                'numeric', 
-                'min:0'
-            ],
-            'stock' => [
-                $isUpdate ? 'sometimes' : 'required', 
-                'integer', 
-                'min:0'
-            ],
-            'category' => [
-                $isUpdate ? 'sometimes' : 'required', 
-                'string', 
-                'max:255'
-            ],
-            
-            'image'        => 'nullable|string|max:255',
-            'description'  => 'nullable|string',
-            'rating'       => 'nullable|numeric|min:0|max:5',
+            'products_name' => 'sometimes|string|max:255',
+            'price' => 'sometimes|numeric|min:0',
+            'stock' => 'sometimes|integer|min:0',
+            'category' => 'sometimes|string|max:255',
+            'image' => 'nullable|image|mimes:jpeg,png,jpg|max:2048',
+            'description' => 'nullable|string',
+            'rating' => 'nullable|numeric|min:0|max:5',
             'expired_date' => 'nullable|date',
         ];
     }

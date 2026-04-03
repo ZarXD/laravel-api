@@ -20,7 +20,7 @@ class ProductsResource extends JsonResource
             'products_name' => $this->products_name,
             'price' => $this->price,
             'stock' => $this->stock,
-            'image' => $this->image,
+            'image' => $this->image ? asset('storage/' . $this->image) : null,
             'description' => $this->description,
             'category' => $this->category,
             'rating' => $this->rating,

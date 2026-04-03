@@ -7,6 +7,7 @@ use App\Http\Requests\StoreProductsRequest;
 use App\Http\Resources\ProductsResource;
 use App\Models\Products;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class ProductsController extends Controller
 {
@@ -63,7 +64,16 @@ class ProductsController extends Controller
         ]);
     }
     public function store(StoreProductsRequest $request) {
-        $products = Products::create($request->validated());
+        $data = $request->validated();
+
+        if ($request->hasFile('image')) {
+            $file = $request->file('image');
+            $filename = time() . '_' . $file->getClientOriginalName();
+            $path = $file->storeAs('product', $filename, 'public');
+            $data['image'] = $path;
+        }
+
+        $products = Products::create($data);
 
         return response()->json([
             'success' => true,
@@ -81,7 +91,17 @@ class ProductsController extends Controller
     }
     public function update(StoreProductsRequest $request, $id) {
         $products = Products::findOrFail($id);
-        $products->update($request->validated());
+
+        $data = $request->all();
+        if ($request->hasFile('image')) {
+            if ($products->image) {
+                // Hapus file lama jika ada
+                Storage::disk('public')->delete($products->image);
+            }
+            $path = $request->file('image')->store('product', 'public');
+            $data['image'] = $path;
+        }
+        $products->update($data);
         return response()->json([
             'success' => true,
             'message' => 'Products Updated',
@@ -90,6 +110,10 @@ class ProductsController extends Controller
     }
     public function destroy($id) {
         $products = Products::findOrFail($id);
+        if ($products->image) {
+            // Hapus file gambar dari storage
+            Storage::disk('public')->delete($products->image);
+        }
         $products->delete();
 
         return response()->json([
